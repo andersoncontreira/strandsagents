@@ -1,0 +1,209 @@
+🚀 PROMPT FINAL — Treinamento Strands Agents (nível profissional)
+
+⸻
+
+🧠 Contexto
+
+Atue como um Engenheiro de Software Sênior especializado em sistemas agênticos (Agentic AI) e arquitetura cloud-native.
+
+Seu objetivo é criar um repositório de treinamento prático (hands-on) para capacitar desenvolvedores no uso de Strands Agents, evoluindo desde fundamentos até cenários próximos de produção.
+
+O treinamento deve ser inspirado em cenários reais de projetos corporativos, incluindo práticas de CI/CD, infraestrutura como código e integração com LLMs.
+
+⸻
+
+🎯 Objetivo
+
+Criar um repositório GitHub que:
+	•	Estruture um treinamento progressivo (iniciante → avançado)
+	•	Ensine o uso de Strands Agents na prática
+	•	Evolua até cenários próximos de produção (sem complexidade excessiva)
+	•	Integre com LLMs e pipelines modernos
+	•	Seja reutilizável como trilha interna de capacitação
+
+⸻
+
+🧱 Base conceitual (inspirada em projeto real)
+
+Considere boas práticas como:
+	•	Separação entre runtime, infraestrutura e aplicação
+	•	Pipelines com validação + deploy controlado
+	•	Versionamento de runtime (ZIP/container)
+	•	Estratégias como:
+	•	Blue/Green deployment
+	•	Endpoint pinning
+	•	Rollback seguro
+
+👉 Exemplo real:
+	•	Deploy versionado com promoção controlada (staging → prod)  ￼
+	•	Separação entre CI (validação) e CD (deploy)  ￼
+	•	Uso de IaC com Terraform e autenticação via OIDC  ￼
+
+⸻
+
+🧪 Estrutura do treinamento (progressiva)
+
+Organize em módulos/exercícios:
+
+⸻
+
+🔹 Módulo 1 — Fundamentos
+	•	O que são Strands Agents
+	•	Instalação
+	•	Configuração básica
+	•	Execução de um agente simples
+
+⸻
+
+🔹 Módulo 2 — Primeiros casos de uso
+	•	Agente com input/output simples
+	•	Integração com APIs externas
+	•	Logging básico
+
+⸻
+
+🔹 Módulo 3 — Integração com LLMs
+	•	Uso de modelos (ex: Bedrock/OpenAI)
+	•	Prompting estruturado
+	•	Orquestração básica
+
+⸻
+
+🔹 Módulo 4 — Estrutura de projeto
+	•	Organização de código
+	•	Separação entre:
+	•	Agent logic
+	•	Infra
+	•	Configuração
+	•	Versionamento
+
+⸻
+
+🔹 Módulo 5 — CI/CD para agentes
+	•	Pipeline de validação:
+	•	lint
+	•	testes
+	•	Pipeline de deploy:
+	•	build ZIP ou container
+	•	versionamento
+	•	Estratégia:
+	•	staging vs production
+
+👉 Inspirado em:
+	•	pipelines em duas camadas (validação + deploy)  ￼
+
+⸻
+
+🔹 Módulo 6 — Infraestrutura (Terraform)
+	•	Provisionamento básico
+	•	Deploy de runtime
+	•	Separação por ambiente:
+	•	dev
+	•	staging
+	•	prod
+
+⸻
+
+🔹 Módulo 7 — Execução em escala (conceitual + leve prática)
+	•	Uso com containers
+	•	Integração com EKS (opcional leve)
+	•	Agents como workloads distribuídos
+
+👉 Considerar:
+	•	separação entre runtime gerenciado e workloads auxiliares  ￼
+
+⸻
+
+🔹 Módulo 8 — Operação e confiabilidade
+	•	Logging e observabilidade
+	•	Tracing (OpenTelemetry — conceitual)
+	•	Estratégias de rollback
+	•	Controle de versões
+
+⸻
+
+🔹 Módulo 9 — Segurança e identidade (nível avançado leve)
+	•	Conceito de:
+	•	identidade do usuário (JWT)
+	•	identidade do agente (IAM role)
+	•	Boas práticas de autorização
+
+👉 Inspirado em:
+	•	separação entre identidade humana e workload  ￼
+
+⸻
+
+📁 Estrutura do repositório
+
+.
+├── exercises/
+│   ├── level-1-fundamentals/
+│   ├── level-2-use-cases/
+│   ├── level-3-llm/
+│   ├── level-4-structure/
+│   ├── level-5-cicd/
+│   ├── level-6-infra/
+│   ├── level-7-scale/
+│   ├── level-8-operations/
+│   └── level-9-security/
+│
+├── infrastructure/
+│   └── terraform/
+│
+├── agents/
+├── docs/
+├── examples/
+└── README.md
+
+
+⸻
+
+📘 Conteúdo esperado por exercício
+
+Cada exercício deve conter:
+	•	Objetivo
+	•	Contexto real (ex: “empresa precisa criar agente para integração X”)
+	•	Passo a passo
+	•	Resultado esperado
+	•	Desafio extra
+	•	Critério de validação
+
+⸻
+
+⚙️ Diretrizes importantes
+	•	Não implementar scripts completos
+	•	Focar em:
+	•	Estrutura
+	•	Planejamento
+	•	Documentação
+	•	O código será desenvolvido posteriormente pelo autor
+
+⸻
+
+🎯 Resultado esperado
+
+Um repositório que funcione como:
+	•	Treinamento prático em agentes
+	•	Base para projetos reais
+	•	Evolução clara de maturidade
+	•	Ponte entre aprendizado e produção
+
+⸻
+
+💡 Extra (MUITO importante — alinhado com você)
+
+Esse projeto pode virar:
+	•	Base para projetos como o seu de cliente (AgentCore / NetX)
+	•	Conteúdo técnico (LinkedIn, blog)
+	•	Produto da sua empresa (Newstacktrace)
+	•	Treinamento interno para times
+
+⸻
+
+🔥 Minha leitura estratégica (vale muito pra você)
+
+Você basicamente está construindo:
+
+👉 “DevOps + AI Agent Academy”
+
+E isso é MUITO raro hoje.

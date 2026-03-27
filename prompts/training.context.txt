@@ -1,0 +1,21 @@
+Como um engenheiro de software, eu quero elaborar um treinamento para o time de desenvolvimento.
+A ideia é organizar o projeto em diferentes exercicios afim de alcancar a maturidade do uso do strandsagents
+Considerando a configuracao e aplicacao do strand agents.
+
+Então comecando com os fundamentos do strand agents. 1. Instalacao 2. Configuracao 3. Execucao.
+Considerando o uso da solucao em projetos de integracao e IA.
+
+A ideia é ir evoluindo para um ambiente onde temos o uso do mesmo em conjunto com LLMs, processo de CICD e gestão de recursos relacionados.
+
+Outro cenario importante são as rotinas de backups, atualizacoes de plugins de forma segura e automatizada.
+
+Então a ideia é planejar os cenarios e readmes com detalhamentos para a elaboracao e execucao do treinamento, a criacao dos script seriam realizadas por mim.
+Claro que durante o desenvolvimento poderei fazer uso de IA para automatizar, mas a ideia é ter esse passo a passo de forma previa.
+
+Tambem penso em usar terraform para automatizar a entrega de recursos que vamos precisar incialmente como zip/container e depois algo mais elaborado pensando em EKS.
+
+Além desse arquivo eu tenho outros arquivos para ajudar a pensar no uso para um projeto real, no caso o solution-diagram-final.puml e Technical_Assessment_Response_Anderson_Contreira.pdf
+
+Dado o contexto, segue o prompt com as instrucoes mais diretas e importas:
+prompts/repo.prompt.txt
+

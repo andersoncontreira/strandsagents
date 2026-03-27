@@ -1,0 +1,244 @@
+@startuml AgentCore Deployment Strategy
+
+skinparam backgroundColor #FAFAFA
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam linetype ortho
+skinparam nodesep 35
+skinparam ranksep 40
+
+skinparam node {
+  BackgroundColor #EEF4FF
+  BorderColor #3B6AC4
+  FontStyle bold
+}
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #666666
+}
+skinparam database {
+  BackgroundColor #FFF8E1
+  BorderColor #F9A825
+}
+skinparam rectangle {
+  BorderColor #AAAAAA
+  FontStyle bold
+}
+skinparam actor {
+  BackgroundColor #FAFAFA
+  BorderColor #333333
+}
+skinparam arrow {
+  Color #444444
+  FontSize 10
+}
+
+title AgentCore Deployment Strategy — Anderson Contreira · March 2026\n<size:10>Left: User Request Flow     |     Right: Developer / CI-CD Flow</size>
+
+' ══════════════════════════════════════════════════════════════
+' LEFT COLUMN — USER FLOW
+' ══════════════════════════════════════════════════════════════
+
+rectangle "  USER FLOW  " as USER_FLOW #F0F8FF {
+
+  ' ── 1. Identity & Auth ──────────────────────────────────────
+  rectangle "1 · Identity & Auth" as AUTH_BOX #FFF3E0 {
+
+    actor "J&J User" as JNJ_USER
+    node "J&J Enterprise IdP\n[SSO / OIDC]" as JNJ_SSO #FFE0B2
+    node "Amazon Cognito\n[Federation + JWT issuance]" as COGNITO #LightYellow
+
+    JNJ_USER --> COGNITO   : 1a · redirect to login
+    COGNITO  --> JNJ_SSO   : 1b · federate via OIDC
+    JNJ_SSO  --> COGNITO   : 1c · identity confirmed
+    COGNITO  --> JNJ_USER  : 1d · access / ID / refresh tokens
+  }
+
+  ' ── 2. Frontend ─────────────────────────────────────────────
+  rectangle "2 · Frontend" as FRONTEND_BOX #FFF9C4 {
+
+    node "CloudFront + S3\n[SPA — React / Angular]" as CF_S3 #LightYellow
+
+    note bottom of CF_S3
+      Token in memory (pure SPA)
+      HttpOnly cookie + CSRF (BFF mode)
+      CORS: no * with credentials
+      Fallback routing — no HTML cache
+    end note
+  }
+
+  JNJ_USER --> CF_S3 : 2 · load SPA (HTTPS)
+
+  ' ── 3. API Gateway ──────────────────────────────────────────
+  node "API Gateway\n[JWT Authorizer]" as APIGW #LightYellow
+
+  note right of APIGW
+    Validates: issuer, audience,
+    signature, expiration (JWKS)
+    Lambda authorizer only for
+    complex policy evaluation
+  end note
+
+  CF_S3   --> APIGW : 3 · API call (Bearer JWT)
+  COGNITO ..> APIGW : JWKS / issuer\n(JWT validation config)
+
+  ' ── 4. BFF / EKS ────────────────────────────────────────────
+  rectangle "4 · BFF — Amazon EKS" as EKS_BOX #E8F5E9 {
+
+    node "Amazon EKS" as EKS_NODE {
+      component "BFF / API Orchestration\n[containerized]" as BFF #LightYellow
+      component "Supporting Workloads\n[workers / batch / tooling]" as WORKERS
+      component "IRSA\n[pod-level IAM — no hardcoded creds]" as IRSA #FFE0B2
+    }
+
+    BFF     --> IRSA : assumes role (IRSA)
+    WORKERS --> IRSA : assumes role (IRSA)
+  }
+
+  APIGW --> BFF : 4 · authorized request
+
+  ' ── 5. AgentCore Runtime ────────────────────────────────────
+  node "5 · AgentCore Runtime  [Managed by AWS]" as AC_BOX #D0F0C0 {
+    component "AgentCore Runtime\n[ZIP → Container path]" as AC_CORE #90EE90
+    component "AgentCore Identity\n[JWT claims propagation]" as AC_ID
+    component "IAM Execution Role\n[least-privilege / named resources]" as IAM_EXEC #FFE0B2
+  }
+
+  note right of AC_BOX
+    EKS does NOT manage agent runtime
+    AWS owns the execution environment
+    Pinned endpoint — never DEFAULT
+    OpenTelemetry tracing enabled
+    ARM64 build from the start
+  end note
+
+  BFF     --> AC_CORE : 5 · invoke agent\n(user context forwarded)
+  AC_CORE --> AC_ID   : propagate JWT claims
+  AC_CORE --> IAM_EXEC : assumes execution role
+
+  ' ── 6. Data & Config ────────────────────────────────────────
+  rectangle "6 · Data & Config" as DATA_BOX #FFFDE7 {
+    database "Amazon RDS\n[user filter via claims or RLS]" as RDS    #FFF8E1
+    database "Amazon DynamoDB\n[agent state / sessions]"   as DYNAMO #FFF8E1
+    component "Secrets Manager\n[env-scoped secrets]"      as SECRETS #FFE0B2
+    component "Amazon Bedrock\n[Foundation Models]"        as BEDROCK #E8EAF6
+  }
+
+  AC_CORE --> RDS     : 6a · query (user context / RLS)
+  AC_CORE --> DYNAMO  : 6b · read/write agent state
+  AC_CORE --> SECRETS : 6c · retrieve secrets
+  AC_CORE --> BEDROCK : 6d · invoke model
+  WORKERS --> DYNAMO  : batch operations
+
+  ' ── 7. Observability ────────────────────────────────────────
+  rectangle "7 · Observability" as OBS_BOX #F3E5F5 {
+    component "OpenTelemetry → X-Ray\n[distributed traces]" as OTEL #E8EAF6
+    component "CloudWatch\n[Logs & Metrics]"                as CW
+  }
+
+  AC_CORE --> OTEL : traces (agent/tool/model)
+  APIGW   --> CW   : access logs
+  BFF     --> CW   : app logs
+  AC_CORE --> CW   : runtime logs
+  WORKERS --> CW   : workload logs
+}
+
+' ══════════════════════════════════════════════════════════════
+' RIGHT COLUMN — DEV / CI-CD FLOW
+' ══════════════════════════════════════════════════════════════
+
+rectangle "  DEV / CI-CD FLOW  " as DEV_FLOW #F5F0FF {
+
+  ' ── A. Source ───────────────────────────────────────────────
+  rectangle "A · Source & Validation" as SRC_BOX #EDE7F6 {
+
+    node "Developer\nWorkstation" as DEV_WS {
+      component "git push / PR" as GIT_PUSH
+    }
+
+    node "GitHub" as GITHUB {
+      component "Repository\n(feature / main / release)" as REPO
+      component "GitHub Actions\n[PR Validation]" as GH_ACTIONS #LightYellow
+    }
+
+    note right of GH_ACTIONS
+      · Linting & unit/integration tests
+      · Terraform plan (IaC validation)
+      · ARM64 build environment
+    end note
+
+    GIT_PUSH    --> REPO       : push / PR
+    REPO        --> GH_ACTIONS : trigger on PR
+  }
+
+  ' ── B. Build & Deploy ───────────────────────────────────────
+  rectangle "B · Build & Deploy" as DEPLOY_BOX #E8EAF6 {
+
+    node "AWS — CI/CD" as CICD_AWS {
+      component "CodePipeline\n[Deployment Pipeline]" as CODEPIPELINE #LightYellow
+      database  "S3\n[Versioned Artifacts]"            as S3_ARTIFACTS
+      component "Terraform (IaC)\n[OIDC — no long-lived credentials]" as TERRAFORM
+      component "ECR OCI / S3\n[Helm Chart Registry]"  as HELM_REG #E8F5E9
+    }
+
+    note right of CODEPIPELINE
+      1 · Build & package runtime (ZIP/container)
+      2 · Store versioned artifact in S3
+      3 · Terraform: provision infra (state per env)
+      4 · Deploy new AgentCore runtime version
+      5 · Smoke/integration tests on staging
+      6 · Promote to prod — manual approval
+      7 · Helm upgrade EKS services (same pipeline)
+    end note
+
+    GH_ACTIONS  --> CODEPIPELINE : merge to main / release tag
+    CODEPIPELINE --> S3_ARTIFACTS : store artifact
+    CODEPIPELINE --> TERRAFORM    : provision / update infra
+    CODEPIPELINE --> HELM_REG     : publish Helm chart
+  }
+
+  ' ── C. Environments ─────────────────────────────────────────
+  rectangle "C · Environments" as ENVS_BOX #E8F5E9 {
+
+    package "dev  [feature branch — isolated state]" as ENV_DEV #F3E5F5 {
+      component "AgentCore Runtime\n[isolated endpoint]"       as AC_DEV
+      component "EKS BFF / Workloads\n[values-dev.yaml]"      as EKS_DEV #E8F5E9
+    }
+
+    package "staging  [main — auto deploy]" as ENV_STG #E3F2FD {
+      component "AgentCore — Blue  [stable]"            as AC_STG_BLUE  #ADD8E6
+      component "AgentCore — Green [under test]"        as AC_STG_GREEN #90EE90
+      component "Smoke / Integration Tests"             as TESTS_STG
+      component "EKS BFF / Workloads\n[values-staging.yaml]"  as EKS_STG #E8F5E9
+    }
+
+    package "prod  [release tag — manual approval]" as ENV_PROD #E8F5E9 {
+      component "AgentCore — Blue  [live]"              as AC_PROD_BLUE  #ADD8E6
+      component "AgentCore — Green [pre-warmed standby]" as AC_PROD_GREEN #90EE90
+      component "EKS BFF / Workloads\n[values-prod.yaml]"     as EKS_PROD #E8F5E9
+    }
+
+    TERRAFORM       --> ENV_DEV        : deploy (feature branch)
+    TERRAFORM       --> ENV_STG        : deploy (merge to main)
+    ENV_STG         --> TESTS_STG      : validate
+    TESTS_STG       --> ENV_PROD       : promote after approval
+
+    AC_STG_GREEN    --> AC_STG_BLUE    : Blue/Green swap
+    AC_PROD_GREEN   --> AC_PROD_BLUE   : Blue/Green swap
+
+    CODEPIPELINE    --> EKS_DEV        : helm upgrade
+    CODEPIPELINE    --> EKS_STG        : helm upgrade
+    CODEPIPELINE    --> EKS_PROD       : helm upgrade
+  }
+
+  ' ── D. Secrets provisioning ────────────────────────────────
+  CODEPIPELINE --> SECRETS : provision env-scoped secret
+}
+
+' ══════════════════════════════════════════════════════════════
+' LAYOUT HINT — force side-by-side columns
+' ══════════════════════════════════════════════════════════════
+
+USER_FLOW -[hidden]right- DEV_FLOW
+
+@enduml
