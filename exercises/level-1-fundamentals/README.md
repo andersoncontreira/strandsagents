@@ -48,6 +48,20 @@ aws sts get-caller-identity
 
 **Desafio extra:** Automatize a criação do ambiente com um `Makefile` com os targets `setup` e `clean`.
 
+```
+cd exercises/level-1-fundamentals
+  make          # mostra os targets disponíveis (help é o default)                                                                                                                                                                                                                                                 
+  make setup    # cria o venv + instala strands-agents e python-dotenv                                                                                                                                                                                                                                             
+  make validate # verifica se o SDK foi instalado e se as credenciais AWS estão OK                                                                                                                                                                                                                                 
+  make clean    # remove o venv quando quiser recomeçar                                                                                                                                                                                                                                                            
+```                                                                                                                                                                                                                                                                                                                   
+Decisões do Makefile:                                                                                                                                                                                                                                                                                            
+                                                                                                                                                                                                                                                                                                                 
+- VENV_DIR na raiz do repo — seguiu o que você já fez; o venv não fica dentro do exercício e pode ser reutilizado nos outros módulos.                                                                                                                                                                            
+- VENV_SCRIPT — reutiliza o scripts/python/venv.sh que você criou, sem duplicar lógica.                                                                                                                                                                                                                        
+- PYTHON e PIP com caminho absoluto — funciona sem precisar ativar o venv manualmente antes de rodar o make.                                                                                                                                                                                                     
+- validate — vai além do exercício básico e já executa os critérios de validação do README.     
+
 ---
 
 ### 1.2 — Configuração básica
